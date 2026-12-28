@@ -1,0 +1,10 @@
+[project]
+name = "creditsetu-backend"
+version = "0.1.0"
+description = "FastAPI backend for CreditSetu MSME credit-readiness platform."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
