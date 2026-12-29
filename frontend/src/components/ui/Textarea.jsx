@@ -1,0 +1,51 @@
+export default function Textarea({
+  id,
+  label,
+  error,
+  helperText,
+  required = false,
+  rows = 3,
+  className = '',
+  ...props
+}) {
+  const errorId = error ? `${id}-error` : undefined;
+  const helperId = helperText ? `${id}-helper` : undefined;
+  const describedBy = [errorId, helperId].filter(Boolean).join(' ') || undefined;
+
+  return (
+    <div className={className}>
+      {label && (
+        <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+          {label}
+          {required && (
+            <span className="ml-1 text-rose-600" aria-hidden="true">
+              *
+            </span>
+          )}
+        </label>
+      )}
+      <textarea
+        id={id}
+        rows={rows}
+        aria-invalid={Boolean(error)}
+        aria-describedby={describedBy}
+        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
+          error
+            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
+            : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-200'
+        }`}
+        {...props}
+      />
+      {helperText && !error && (
+        <p id={helperId} className="mt-1 text-xs text-slate-500">
+          {helperText}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-rose-600">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
