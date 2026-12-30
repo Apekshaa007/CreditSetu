@@ -9,6 +9,7 @@ import {
   Landmark,
   FileCheck2,
   Settings,
+  BookOpen,
   Menu,
   X,
   LogOut,
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/app/readiness', label: 'Credit Readiness', icon: ShieldCheck },
   { to: '/app/schemes', label: 'Credit Schemes', icon: Landmark },
   { to: '/app/consent', label: 'Consent & Data', icon: FileCheck2 },
+  { to: '/app/how-it-works', label: 'How It Works', icon: BookOpen },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 

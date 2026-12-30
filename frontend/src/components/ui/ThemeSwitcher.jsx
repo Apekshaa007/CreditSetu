@@ -73,15 +73,27 @@ export default function ThemeSwitcher() {
                 }`}
               >
                 <span className="flex items-center gap-2">
-                  <span className="flex items-center -space-x-1" aria-hidden="true">
-                    {item.swatches.map((color, idx) => (
-                      <span
-                        key={idx}
-                        className="h-3 w-3 rounded-full border border-slate-300"
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </span>
+                  {item.dotted ? (
+                    <span
+                      className="grid h-4 w-4 grid-cols-2 gap-0.5 rounded-sm border border-slate-400 bg-black p-0.5"
+                      aria-hidden="true"
+                    >
+                      <span className="rounded-full bg-white" />
+                      <span className="rounded-full bg-neutral-500" />
+                      <span className="rounded-full bg-neutral-500" />
+                      <span className="rounded-full bg-white" />
+                    </span>
+                  ) : (
+                    <span className="flex items-center -space-x-1" aria-hidden="true">
+                      {item.swatches.map((color, idx) => (
+                        <span
+                          key={idx}
+                          className="h-3 w-3 rounded-full border border-slate-300"
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </span>
+                  )}
                   <span>{item.name}</span>
                 </span>
                 {isSelected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}

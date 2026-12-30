@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { THEME_STORAGE_KEY, ThemeProvider } from '../hooks/useTheme.jsx';
 import ThemeSwitcher from '../components/ui/ThemeSwitcher.jsx';
 
@@ -28,7 +28,7 @@ describe('Multi-Theme Switcher', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('defaults to Classic CreditSetu and lists all four themes', () => {
+  it('defaults to Classic CreditSetu and lists exactly four themes with Nothing AMOLED', () => {
     render(
       <ThemeProvider>
         <ThemeSwitcher />
@@ -39,17 +39,17 @@ describe('Multi-Theme Switcher', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Theme/i }));
 
-    expect(screen.getByRole('option', { name: /Classic CreditSetu/i })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-    expect(screen.getByRole('option', { name: /Midnight Dark/i })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Ocean Blue/i })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Emerald Forest/i })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /AMOLED Black/i })).toBeInTheDocument();
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(4);
+    expect(options[0]).toHaveTextContent(/Classic CreditSetu/i);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(options[1]).toHaveTextContent(/Nothing AMOLED/i);
+    expect(options[2]).toHaveTextContent(/Ocean Blue/i);
+    expect(options[3]).toHaveTextContent(/Emerald Forest/i);
+    expect(screen.queryByText(/Midnight Dark/i)).not.toBeInTheDocument();
   });
 
-  it('switches themes on click and persists selection to localStorage', () => {
+  it('switches themes in both directions and persists selection to localStorage', () => {
     render(
       <ThemeProvider>
         <ThemeSwitcher />
@@ -57,10 +57,9 @@ describe('Multi-Theme Switcher', () => {
     );
 
     const targets = [
-      { label: /Midnight Dark/i, id: 'midnight-dark' },
+      { label: /Nothing AMOLED/i, id: 'amoled' },
       { label: /Ocean Blue/i, id: 'ocean-blue' },
       { label: /Emerald Forest/i, id: 'emerald-forest' },
-      { label: /AMOLED Black/i, id: 'amoled' },
       { label: /Classic CreditSetu/i, id: 'classic' },
     ];
 
@@ -73,39 +72,61 @@ describe('Multi-Theme Switcher', () => {
     }
   });
 
-  it('restores persisted theme after refresh', () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'ocean-blue');
-
-    render(
-      <ThemeProvider>
-        <ThemeSwitcher />
-      </ThemeProvider>
-    );
-
-    expect(document.documentElement.getAttribute('data-theme')).toBe('ocean-blue');
-
-    fireEvent.click(screen.getByRole('button', { name: /Theme/i }));
-    expect(screen.getByRole('option', { name: /Ocean Blue/i })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-  });
-
-  it('lists AMOLED Black as the fifth theme and restores it after refresh', () => {
+  it('restores Nothing AMOLED after refresh and migrates legacy Midnight Dark to Classic', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'amoled');
 
-    render(
+    const { unmount } = render(
       <ThemeProvider>
         <ThemeSwitcher />
       </ThemeProvider>
     );
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('amoled');
+    fireEvent.click(screen.getByRole('button', { name: /Theme/i }));
+    expect(screen.getByRole('option', { name: /Nothing AMOLED/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
+    unmount();
+
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'midnight-dark');
+    render(
+      <ThemeProvider>
+        <ThemeSwitcher />
+      </ThemeProvider>
+    );
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('classic');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('classic');
+  });
+
+  it('applies scroll-reveal classes only in Nothing AMOLED and cleans up on theme switch', () => {
+    const observeMock = vi.fn();
+    const disconnectMock = vi.fn();
+    window.IntersectionObserver = class {
+      observe = observeMock;
+      unobserve = vi.fn();
+      disconnect = disconnectMock;
+    };
+
+    render(
+      <ThemeProvider initialTheme="amoled">
+        <ThemeSwitcher />
+        <main>
+          <section>Card 1</section>
+        </main>
+      </ThemeProvider>
+    );
+
+    const section = screen.getByText('Card 1');
+    expect(section.classList.contains('amoled-reveal')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /Theme/i }));
-    const options = screen.getAllByRole('option');
-    expect(options).toHaveLength(5);
-    expect(options[4]).toHaveTextContent(/AMOLED Black/i);
-    expect(options[4]).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('option', { name: /Classic CreditSetu/i }));
+
+    expect(disconnectMock).toHaveBeenCalled();
+    expect(section.classList.contains('amoled-reveal')).toBe(false);
+    expect(section.classList.contains('amoled-revealed')).toBe(false);
   });
 });
