@@ -11,6 +11,7 @@ import FinancialRecordsPage from './pages/FinancialRecordsPage.jsx';
 import CreditReadinessPage from './pages/CreditReadinessPage.jsx';
 import SchemesPage from './pages/SchemesPage.jsx';
 import ConsentPage from './pages/ConsentPage.jsx';
+import HowItWorksPage from './pages/HowItWorksPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 
 export function AppRoutes() {
@@ -33,6 +34,7 @@ export function AppRoutes() {
         <Route path="readiness" element={<CreditReadinessPage />} />
         <Route path="schemes" element={<SchemesPage />} />
         <Route path="consent" element={<ConsentPage />} />
+        <Route path="how-it-works" element={<HowItWorksPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

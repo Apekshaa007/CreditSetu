@@ -9,6 +9,7 @@ import {
   Landmark,
   FileCheck2,
   Settings,
+  BookOpen,
   Menu,
   X,
   LogOut,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
+import ThemeSwitcher from '../components/ui/ThemeSwitcher.jsx';
 
 const NAV_ITEMS = [
   { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/app/readiness', label: 'Credit Readiness', icon: ShieldCheck },
   { to: '/app/schemes', label: 'Credit Schemes', icon: Landmark },
   { to: '/app/consent', label: 'Consent & Data', icon: FileCheck2 },
+  { to: '/app/how-it-works', label: 'How It Works', icon: BookOpen },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -169,6 +172,7 @@ export default function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeSwitcher />
             <button
               type="button"
               onClick={handleSignOut}

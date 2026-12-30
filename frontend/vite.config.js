@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  envDir: '..',
+  envDir: '.',
   envPrefix: 'VITE_',
   plugins: [react(), tailwindcss()],
   server: {
