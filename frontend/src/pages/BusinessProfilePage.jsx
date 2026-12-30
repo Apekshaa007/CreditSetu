@@ -83,16 +83,19 @@ export default function BusinessProfilePage() {
       await updateBusinessProfile(activeBusiness.id, {
         business_name: draft.business_name.trim(),
         business_type: draft.business_type,
-        industry_sector: draft.industry_sector.trim(),
-        years_in_operation: Number(draft.years_in_operation),
+        industry_sector: draft.industry_sector.trim() || null,
+        years_in_operation:
+          String(draft.years_in_operation).trim() === ''
+            ? null
+            : Number(draft.years_in_operation),
         state: draft.state,
         district: draft.district.trim(),
-        pincode: draft.pincode.trim(),
+        pincode: draft.pincode.trim() || null,
         udyam_registration_number: draft.udyam_registration_number.trim().toUpperCase() || null,
         gstin: draft.gstin.trim().toUpperCase() || null,
-        contact_phone: draft.contact_phone.trim(),
-        contact_email: draft.contact_email.trim(),
-        description: draft.description.trim(),
+        contact_phone: draft.contact_phone.trim() || null,
+        contact_email: draft.contact_email.trim() || null,
+        description: draft.description.trim() || null,
       });
       setIsEditing(false);
       setDraft(null);
@@ -162,7 +165,6 @@ export default function BusinessProfilePage() {
               <Input
                 id="edit-industry_sector"
                 label="Industry / Sector"
-                required
                 value={draft.industry_sector}
                 onChange={(e) => setDraft({ ...draft, industry_sector: e.target.value })}
                 error={errors.industry_sector}
@@ -170,8 +172,10 @@ export default function BusinessProfilePage() {
               <Input
                 id="edit-years_in_operation"
                 type="number"
+                min="0"
+                max="200"
+                step="0.1"
                 label="Years in Operation"
-                required
                 value={draft.years_in_operation}
                 onChange={(e) => setDraft({ ...draft, years_in_operation: e.target.value })}
                 error={errors.years_in_operation}
@@ -196,7 +200,6 @@ export default function BusinessProfilePage() {
               <Input
                 id="edit-pincode"
                 label="Pincode"
-                required
                 maxLength={6}
                 value={draft.pincode}
                 onChange={(e) => setDraft({ ...draft, pincode: e.target.value })}
@@ -219,7 +222,7 @@ export default function BusinessProfilePage() {
               <Input
                 id="edit-phone"
                 label="Contact Phone"
-                required
+                maxLength={20}
                 value={draft.contact_phone}
                 onChange={(e) => setDraft({ ...draft, contact_phone: e.target.value })}
                 error={errors.contact_phone}
@@ -228,7 +231,6 @@ export default function BusinessProfilePage() {
                 id="edit-email"
                 type="email"
                 label="Contact Email"
-                required
                 value={draft.contact_email}
                 onChange={(e) => setDraft({ ...draft, contact_email: e.target.value })}
                 error={errors.contact_email}
@@ -237,7 +239,6 @@ export default function BusinessProfilePage() {
             <Textarea
               id="edit-description"
               label="Business Description"
-              required
               value={draft.description}
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               error={errors.description}

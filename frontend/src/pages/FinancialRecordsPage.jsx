@@ -53,7 +53,7 @@ export default function FinancialRecordsPage() {
   }
 
   function startEditRecord(rec) {
-    if (rec.is_verified || rec.verification_status === 'verified') {
+    if (rec.verification_status === 'verified') {
       setSubmitError('Verified financial records cannot be modified.');
       return;
     }
@@ -96,7 +96,9 @@ export default function FinancialRecordsPage() {
     if (submitting) return;
 
     const payload = { ...formData, business_id: selectedBusinessId };
-    const validationErrors = validateFinancialRecord(payload);
+    const validationErrors = validateFinancialRecord(payload, {
+      isUpdate: Boolean(editingRecordId),
+    });
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
@@ -104,27 +106,30 @@ export default function FinancialRecordsPage() {
     setSubmitError('');
     setSavedBanner('');
 
-    const apiPayload = {
-      business_id: payload.business_id,
-      period_start: payload.period_start,
-      period_end: payload.period_end,
-      period_type: payload.period_type,
-      currency: 'INR',
+    const mutableFields = {
       revenue: Number(payload.revenue),
       expenses: Number(payload.expenses),
       net_profit: payload.net_profit === '' ? null : Number(payload.net_profit),
-      existing_monthly_debt: Number(payload.existing_monthly_debt),
+      existing_monthly_debt:
+        payload.existing_monthly_debt === '' ? 0 : Number(payload.existing_monthly_debt),
       source_type: payload.source_type,
       notes: payload.notes.trim() || null,
     };
 
     try {
       if (editingRecordId) {
-        await updateFinancialRecord(editingRecordId, apiPayload);
+        await updateFinancialRecord(editingRecordId, mutableFields);
         setSavedBanner('Financial record updated.');
         setEditingRecordId(null);
       } else {
-        await addFinancialRecord(apiPayload);
+        await addFinancialRecord({
+          business_id: payload.business_id,
+          period_start: payload.period_start,
+          period_end: payload.period_end,
+          period_type: payload.period_type,
+          currency: 'INR',
+          ...mutableFields,
+        });
         setSavedBanner('Financial record saved to backend.');
       }
 
@@ -194,6 +199,7 @@ export default function FinancialRecordsPage() {
                   value={formData.period_type}
                   onChange={(e) => updateField('period_type', e.target.value)}
                   error={errors.period_type}
+                  disabled={Boolean(editingRecordId)}
                 />
                 <Select
                   id="fin-source-type"
@@ -215,6 +221,7 @@ export default function FinancialRecordsPage() {
                   value={formData.period_start}
                   onChange={(e) => updateField('period_start', e.target.value)}
                   error={errors.period_start}
+                  disabled={Boolean(editingRecordId)}
                 />
                 <Input
                   id="fin-period-end"
@@ -224,6 +231,7 @@ export default function FinancialRecordsPage() {
                   value={formData.period_end}
                   onChange={(e) => updateField('period_end', e.target.value)}
                   error={errors.period_end}
+                  disabled={Boolean(editingRecordId)}
                 />
               </div>
 
@@ -274,7 +282,6 @@ export default function FinancialRecordsPage() {
                   min="0"
                   prefix="₹"
                   label="Existing Monthly Debt (EMI)"
-                  required
                   placeholder="0"
                   helperText="Total monthly loan EMIs (0 if none)"
                   value={formData.existing_monthly_debt}
@@ -287,9 +294,11 @@ export default function FinancialRecordsPage() {
                 id="fin-notes"
                 label="Notes"
                 rows={2}
+                maxLength={500}
                 placeholder="e.g., Festive season orders, raw material bulk purchase..."
                 value={formData.notes}
                 onChange={(e) => updateField('notes', e.target.value)}
+                error={errors.notes}
               />
 
               <div className="flex gap-2">
@@ -327,8 +336,7 @@ export default function FinancialRecordsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {visibleRecords.map((rec) => {
-                      const isVerified =
-                        Boolean(rec.is_verified) || rec.verification_status === 'verified';
+                      const isVerified = rec.verification_status === 'verified';
                       return (
                         <tr key={rec.id} className="text-xs">
                           <td className="py-3 pr-3">
