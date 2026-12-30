@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
+import ThemeSwitcher from '../components/ui/ThemeSwitcher.jsx';
 
 const NAV_ITEMS = [
   { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -169,6 +170,7 @@ export default function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeSwitcher />
             <button
               type="button"
               onClick={handleSignOut}

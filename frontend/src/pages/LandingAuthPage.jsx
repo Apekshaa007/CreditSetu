@@ -7,6 +7,7 @@ import { validateAuthForm } from '../utils/validators.js';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import Badge from '../components/ui/Badge.jsx';
+import ThemeSwitcher from '../components/ui/ThemeSwitcher.jsx';
 
 const PILLARS = [
   {
@@ -129,6 +130,7 @@ export default function LandingAuthPage() {
             ) : (
               <Badge variant="info">Supabase Auth</Badge>
             )}
+            <ThemeSwitcher />
           </div>
         </div>
       </header>
