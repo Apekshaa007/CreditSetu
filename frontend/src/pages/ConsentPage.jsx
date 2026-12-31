@@ -19,10 +19,7 @@ export default function ConsentPage() {
 
   function getActiveConsentForType(consentTypeId) {
     return consents.find(
-      (c) =>
-        c.consent_type === consentTypeId &&
-        (c.status === 'granted' || c.status === 'active') &&
-        !c.withdrawn_at
+      (c) => c.consent_type === consentTypeId && c.status === 'granted'
     );
   }
 
@@ -150,7 +147,8 @@ export default function ConsentPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {consentHistory.map((item) => {
-                  const isWithdrawn = item.status === 'withdrawn' || Boolean(item.withdrawn_at);
+                  const isWithdrawn = item.status === 'withdrawn';
+                  const eventTimestamp = item.recorded_at || item.created_at;
                   return (
                     <tr key={item.id}>
                       <td className="py-2.5 pr-3 font-medium text-slate-900">
@@ -158,15 +156,15 @@ export default function ConsentPage() {
                       </td>
                       <td className="py-2.5 pr-3">
                         <Badge variant={isWithdrawn ? 'warning' : 'success'}>
-                          {isWithdrawn ? 'Withdrawn' : 'Active'}
+                          {isWithdrawn ? 'Withdrawn' : 'Granted'}
                         </Badge>
                       </td>
                       <td className="py-2.5 pr-3 text-slate-600">{item.policy_version || 'v1.0'}</td>
                       <td className="py-2.5 pr-3 text-slate-600">
-                        {formatDateTime(item.granted_at || item.created_at)}
+                        {isWithdrawn ? '—' : formatDateTime(eventTimestamp)}
                       </td>
                       <td className="py-2.5 text-slate-600">
-                        {item.withdrawn_at ? formatDateTime(item.withdrawn_at) : '—'}
+                        {isWithdrawn ? formatDateTime(eventTimestamp) : '—'}
                       </td>
                     </tr>
                   );

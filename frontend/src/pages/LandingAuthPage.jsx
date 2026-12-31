@@ -189,7 +189,7 @@ export default function LandingAuthPage() {
                   <p className="text-sm text-slate-600">
                     Signed in as{' '}
                     <span className="font-semibold text-slate-900">
-                      {backendUser?.email || user?.email || 'MSME User'}
+                      {backendUser?.user?.email || user?.email || 'MSME User'}
                     </span>
                     .
                   </p>

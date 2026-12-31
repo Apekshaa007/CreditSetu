@@ -4,15 +4,27 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../hooks/useAuth.jsx';
 import { AppStateProvider } from '../hooks/useAppState.jsx';
 import { AppRoutes } from '../App.jsx';
-import { apiRequest, businessApi, checkBackendHealth } from '../services/api.js';
+import { apiRequest, businessApi, checkBackendHealth, getApiBaseUrl } from '../services/api.js';
+import { validateBusinessProfile, validateFinancialRecord } from '../utils/validators.js';
 
 const MOCK_AUTH = {
   isConfigured: true,
   session: {
     access_token: 'mock-jwt-token',
-    user: { id: 'user-1', email: 'ramesh@tailors.in' },
+    user: { id: 'user-1', email: 'session-fallback@tailors.in' },
   },
-  backendUser: { id: 'user-1', email: 'ramesh@tailors.in', role: 'authenticated' },
+  backendUser: {
+    authenticated: true,
+    user: {
+      user_id: 'user-1',
+      email: 'ramesh@tailors.in',
+      role: 'authenticated',
+      aal: 'aal1',
+      session_id: 'sess-1',
+      app_metadata: {},
+      user_metadata: {},
+    },
+  },
 };
 
 function renderWithAuth(initialRoute, authOverrides = MOCK_AUTH) {
@@ -53,6 +65,16 @@ function mockFetchRoutes(routeMap) {
 describe('API client & authentication', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('defaults API base URL to port 8000 matching backend configuration', () => {
+    expect(getApiBaseUrl()).toBe('http://localhost:8000/api/v1');
+  });
+
+  it('reads nested backendUser.user email and role from AuthSessionResponse', () => {
+    renderWithAuth('/app/settings');
+    expect(screen.getAllByText('ramesh@tailors.in')).toHaveLength(2);
+    expect(screen.getByText(/Role:\s*authenticated/i)).toBeInTheDocument();
   });
 
   it('attaches Authorization header and parses backend error envelope', async () => {
@@ -121,11 +143,11 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
   it('renders Dashboard empty state when authenticated user has no business', async () => {
     mockFetchRoutes({
       'GET /health': { body: { status: 'ok', service: 'CreditSetu API', version: '0.1.0' } },
-      'GET /businesses': { body: [] },
-      'GET /financial-records': { body: [] },
-      'GET /consents/history': { body: [] },
-      'GET /consents': { body: [] },
-      'GET /audit-logs': { body: [] },
+      'GET /businesses': { body: { items: [], count: 0 } },
+      'GET /financial-records': { body: { items: [], count: 0 } },
+      'GET /consents/history': { body: { items: [], count: 0 } },
+      'GET /consents': { body: { items: [], count: 0 } },
+      'GET /audit-logs': { body: { items: [], count: 0 } },
     });
 
     renderWithAuth('/app/dashboard');
@@ -134,6 +156,39 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
       expect(screen.getByText(/No business profile yet/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/No financial records added/i)).toBeInTheDocument();
+  });
+
+  it('renders audit log entity_type from AuditLogResponse on Dashboard', async () => {
+    mockFetchRoutes({
+      'GET /health': { body: { status: 'ok', service: 'CreditSetu API', version: '0.1.0' } },
+      'GET /businesses': { body: { items: [], count: 0 } },
+      'GET /financial-records': { body: { items: [], count: 0 } },
+      'GET /consents/history': { body: { items: [], count: 0 } },
+      'GET /consents': { body: { items: [], count: 0 } },
+      'GET /audit-logs': {
+        body: {
+          items: [
+            {
+              id: 'audit-1',
+              actor_id: 'user-1',
+              action: 'business.created',
+              entity_type: 'financial_record',
+              entity_id: 'rec-1',
+              outcome: 'success',
+              metadata: {},
+              created_at: '2026-11-05T10:00:00Z',
+            },
+          ],
+          count: 1,
+        },
+      },
+    });
+
+    renderWithAuth('/app/dashboard');
+
+    await waitFor(() => {
+      expect(screen.getByText(/Financial Record •/i)).toBeInTheDocument();
+    });
   });
 
   it('renders Dashboard error state when API fails', async () => {
@@ -173,7 +228,7 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
 
   it('validates onboarding and creates a business profile via POST /businesses', async () => {
     const fetchSpy = mockFetchRoutes({
-      'GET /businesses': { body: [] },
+      'GET /businesses': { body: { items: [], count: 0 } },
       'POST /businesses': {
         status: 201,
         body: {
@@ -225,26 +280,105 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
     });
   });
 
+  it('sends null for blank optional business fields on onboarding submit', async () => {
+    const fetchSpy = mockFetchRoutes({
+      'GET /businesses': { body: { items: [], count: 0 } },
+      'POST /businesses': {
+        status: 201,
+        body: {
+          id: 'biz-min',
+          user_id: 'user-1',
+          business_name: 'Minimal Craft Unit',
+          business_type: 'sole_proprietorship',
+          state: 'Madhya Pradesh',
+          district: 'Indore',
+        },
+      },
+    });
+
+    renderWithAuth('/app/onboarding');
+
+    fireEvent.change(screen.getByLabelText(/Business Name/i), {
+      target: { value: 'Minimal Craft Unit' },
+    });
+    fireEvent.change(screen.getByLabelText(/Business Type/i), {
+      target: { value: 'sole_proprietorship' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+
+    fireEvent.change(screen.getByLabelText(/State \/ Union Territory/i), {
+      target: { value: 'Madhya Pradesh' },
+    });
+    fireEvent.change(screen.getByLabelText(/District/i), { target: { value: 'Indore' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+
+    fireEvent.change(screen.getByLabelText(/Contact Phone/i), {
+      target: { value: '+91 98260 12345' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Submit Business Profile/i }));
+
+    await waitFor(() => {
+      const postCall = fetchSpy.mock.calls.find(
+        ([url, opts]) => String(url).includes('/businesses') && opts?.method === 'POST'
+      );
+      expect(postCall).toBeTruthy();
+      const body = JSON.parse(postCall[1].body);
+      expect(body).toMatchObject({
+        business_name: 'Minimal Craft Unit',
+        business_type: 'sole_proprietorship',
+        state: 'Madhya Pradesh',
+        district: 'Indore',
+        industry_sector: null,
+        pincode: null,
+        contact_phone: '+91 98260 12345',
+        contact_email: null,
+        description: null,
+        years_in_operation: null,
+      });
+    });
+  });
+
   it('validates financial records, saves new record, and blocks verified-record edits', async () => {
     mockFetchRoutes({
       'GET /businesses': {
-        body: [{ id: 'biz-1', business_name: 'Narmada Tailors', state: 'Madhya Pradesh', district: 'Gwalior' }],
+        body: {
+          items: [
+            {
+              id: 'biz-1',
+              user_id: 'user-1',
+              business_name: 'Narmada Tailors',
+              business_type: 'sole_proprietorship',
+              state: 'Madhya Pradesh',
+              district: 'Gwalior',
+            },
+          ],
+          count: 1,
+        },
       },
       'GET /financial-records': {
-        body: [
-          {
-            id: 'rec-verified',
-            business_id: 'biz-1',
-            period_start: '2026-09-01',
-            period_end: '2026-09-30',
-            period_type: 'monthly',
-            revenue: 80000,
-            expenses: 50000,
-            existing_monthly_debt: 3000,
-            source_type: 'bank_statement',
-            is_verified: true,
-          },
-        ],
+        body: {
+          items: [
+            {
+              id: 'rec-verified',
+              business_id: 'biz-1',
+              user_id: 'user-1',
+              period_start: '2026-09-01',
+              period_end: '2026-09-30',
+              period_type: 'monthly',
+              currency: 'INR',
+              revenue: '80000.00',
+              expenses: '50000.00',
+              net_profit: '30000.00',
+              existing_monthly_debt: '3000.00',
+              source_type: 'bank_statement',
+              verification_status: 'verified',
+              notes: null,
+            },
+          ],
+          count: 1,
+        },
       },
       'POST /financial-records': {
         status: 201,
@@ -274,36 +408,171 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
     });
   });
 
-  it('grants consent, displays history, and handles withdrawal confirmation & errors', async () => {
+  it('edits an unverified financial record with only FinancialRecordUpdate fields on PATCH', async () => {
+    const fetchSpy = mockFetchRoutes({
+      'GET /businesses': {
+        body: {
+          items: [
+            {
+              id: 'biz-1',
+              user_id: 'user-1',
+              business_name: 'Narmada Tailors',
+              business_type: 'sole_proprietorship',
+              state: 'Madhya Pradesh',
+              district: 'Gwalior',
+            },
+          ],
+          count: 1,
+        },
+      },
+      'GET /financial-records': {
+        body: {
+          items: [
+            {
+              id: 'rec-unverified',
+              business_id: 'biz-1',
+              user_id: 'user-1',
+              period_start: '2026-10-01',
+              period_end: '2026-10-31',
+              period_type: 'monthly',
+              currency: 'INR',
+              revenue: '90000.00',
+              expenses: '52000.00',
+              net_profit: '38000.00',
+              existing_monthly_debt: '2500.00',
+              source_type: 'self_declared',
+              verification_status: 'unverified',
+              notes: 'Initial note',
+            },
+          ],
+          count: 1,
+        },
+      },
+      'PATCH /financial-records/rec-unverified': {
+        status: 200,
+        body: { id: 'rec-unverified', business_id: 'biz-1' },
+      },
+    });
+
+    renderWithAuth('/app/financials');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Edit$/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
+
+    expect(screen.getByLabelText(/Period Start/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Period End/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Period Type/i)).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Total Revenue/i), { target: { value: '98000' } });
+    fireEvent.change(screen.getByLabelText(/Notes/i), { target: { value: 'Updated note' } });
+    fireEvent.click(screen.getByRole('button', { name: /Update Financial Record/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/Financial record updated/i);
+    });
+
+    const patchCall = fetchSpy.mock.calls.find(
+      ([url, opts]) =>
+        String(url).includes('/financial-records/rec-unverified') && opts?.method === 'PATCH'
+    );
+    expect(patchCall).toBeTruthy();
+    const sentBody = JSON.parse(patchCall[1].body);
+    expect(Object.keys(sentBody).sort()).toEqual([
+      'existing_monthly_debt',
+      'expenses',
+      'net_profit',
+      'notes',
+      'revenue',
+      'source_type',
+    ]);
+    expect(sentBody).toEqual({
+      revenue: 98000,
+      expenses: 52000,
+      net_profit: 38000,
+      existing_monthly_debt: 2500,
+      source_type: 'self_declared',
+      notes: 'Updated note',
+    });
+  });
+
+  it('grants consent, displays recorded_at timestamps accurately, and handles 409 withdrawal error', async () => {
     mockFetchRoutes({
-      'GET /businesses': { body: [{ id: 'biz-1', business_name: 'Narmada Tailors' }] },
+      'GET /businesses': {
+        body: {
+          items: [
+            {
+              id: 'biz-1',
+              user_id: 'user-1',
+              business_name: 'Narmada Tailors',
+              business_type: 'sole_proprietorship',
+              state: 'Madhya Pradesh',
+              district: 'Gwalior',
+            },
+          ],
+          count: 1,
+        },
+      },
       'GET /consents/history': {
-        body: [
-          {
-            id: 'con-1',
-            consent_type: 'data_processing',
-            status: 'granted',
-            policy_version: 'v1.0',
-            granted_at: '2026-11-01T10:00:00Z',
-            withdrawn_at: null,
-          },
-        ],
+        body: {
+          items: [
+            {
+              id: 'con-2',
+              user_id: 'user-1',
+              business_id: 'biz-1',
+              consent_type: 'voice_transcription',
+              purpose: 'Allows speech-to-text transcription.',
+              status: 'withdrawn',
+              policy_version: 'v1.0',
+              parent_consent_id: 'con-0',
+              recorded_at: '2026-11-02T12:30:00Z',
+              created_at: '2026-11-02T12:30:00Z',
+            },
+            {
+              id: 'con-1',
+              user_id: 'user-1',
+              business_id: 'biz-1',
+              consent_type: 'data_processing',
+              purpose: 'Core data processing.',
+              status: 'granted',
+              policy_version: 'v1.0',
+              parent_consent_id: null,
+              recorded_at: '2026-11-01T10:00:00Z',
+              created_at: '2026-11-01T10:00:00Z',
+            },
+          ],
+          count: 2,
+        },
       },
       'GET /consents': {
-        body: [
-          {
-            id: 'con-1',
-            consent_type: 'data_processing',
-            status: 'granted',
-            policy_version: 'v1.0',
-            granted_at: '2026-11-01T10:00:00Z',
-            withdrawn_at: null,
-          },
-        ],
+        body: {
+          items: [
+            {
+              id: 'con-1',
+              user_id: 'user-1',
+              business_id: 'biz-1',
+              consent_type: 'data_processing',
+              purpose: 'Core data processing.',
+              status: 'granted',
+              policy_version: 'v1.0',
+              parent_consent_id: null,
+              recorded_at: '2026-11-01T10:00:00Z',
+              created_at: '2026-11-01T10:00:00Z',
+            },
+          ],
+          count: 1,
+        },
       },
       'POST /consents/con-1/withdraw': {
-        status: 400,
-        body: { error: 'withdraw_failed', message: 'Consent already withdrawn', status_code: 400 },
+        status: 409,
+        body: {
+          error: 'conflict',
+          message: 'Consent has already been withdrawn.',
+          status_code: 409,
+          path: '/api/v1/consents/con-1/withdraw',
+        },
       },
     });
 
@@ -313,13 +582,65 @@ describe('Dashboard, Navigation, Onboarding, Financials & Consent workflows', ()
       expect(screen.getByRole('button', { name: /Withdraw Consent/i })).toBeInTheDocument();
     });
 
+    const rows = screen.getAllByRole('row');
+    // Row 0 is header, Row 1 is withdrawn event, Row 2 is granted event
+    const withdrawnCells = rows[1].querySelectorAll('td');
+    expect(withdrawnCells[3].textContent.trim()).toBe('—');
+    expect(withdrawnCells[4].textContent.trim()).not.toBe('—');
+
+    const grantedCells = rows[2].querySelectorAll('td');
+    expect(grantedCells[3].textContent.trim()).not.toBe('—');
+    expect(grantedCells[4].textContent.trim()).toBe('—');
+
     fireEvent.click(screen.getByRole('button', { name: /Withdraw Consent/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Yes, Withdraw Consent/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Consent already withdrawn/i)).toBeInTheDocument();
+      expect(screen.getByText(/Consent has already been withdrawn/i)).toBeInTheDocument();
     });
+  });
+
+  it('reconciles validator rules with backend Pydantic schemas', () => {
+    expect(
+      validateBusinessProfile({
+        business_name: 'Valid Unit',
+        business_type: 'sole_proprietorship',
+        state: 'Madhya Pradesh',
+        district: 'Gwalior',
+        years_in_operation: '120.5',
+        contact_phone: '+91 98260 12345',
+      })
+    ).toEqual({});
+
+    const invalidBiz = validateBusinessProfile({
+      business_name: 'A'.repeat(151),
+      business_type: 'sole_proprietorship',
+      state: 'Madhya Pradesh',
+      district: 'D'.repeat(81),
+      years_in_operation: '201',
+      contact_phone: '12345',
+    });
+    expect(invalidBiz.business_name).toBeTruthy();
+    expect(invalidBiz.district).toBeTruthy();
+    expect(invalidBiz.years_in_operation).toBeTruthy();
+    expect(invalidBiz.contact_phone).toBeTruthy();
+
+    const invalidFin = validateFinancialRecord(
+      {
+        revenue: '100.123',
+        expenses: '50',
+        net_profit: '-10.5',
+        existing_monthly_debt: '',
+        source_type: 'self_declared',
+        notes: 'x'.repeat(501),
+      },
+      { isUpdate: true }
+    );
+    expect(invalidFin.revenue).toBeTruthy();
+    expect(invalidFin.net_profit).toBeUndefined();
+    expect(invalidFin.existing_monthly_debt).toBeUndefined();
+    expect(invalidFin.notes).toBeTruthy();
   });
 });

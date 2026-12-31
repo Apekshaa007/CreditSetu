@@ -54,10 +54,10 @@ export default function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
             <p className="font-medium text-slate-900">
-              {backendUser?.email || user?.email || 'Authenticated User'}
+              {backendUser?.user?.email || user?.email || 'Authenticated User'}
             </p>
             <p className="text-xs text-slate-500">
-              Role: {backendUser?.role || 'authenticated'}
+              Role: {backendUser?.user?.role || 'authenticated'}
             </p>
           </div>
           <Button variant="outline" size="sm" loading={refreshing} onClick={handleRefreshSession}>

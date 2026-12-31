@@ -50,9 +50,9 @@ export default function DashboardPage() {
     return <LoadingState message="Loading your CreditSetu workspace..." />;
   }
 
-  const activeConsents = consents.filter((c) => c.status === 'granted' || c.status === 'active');
+  const activeConsents = consents.filter((c) => c.status === 'granted');
   const latestRecord = activeBusinessRecords[0] || null;
-  const userEmail = backendUser?.email || user?.email || '';
+  const userEmail = backendUser?.user?.email || user?.email || '';
 
   const onboardingSteps = [
     { label: 'Business Profile Created', done: Boolean(activeBusiness) },
@@ -352,11 +352,11 @@ export default function DashboardPage() {
                 {auditLogs.slice(0, 5).map((item) => (
                   <li key={item.id} className="border-l-2 border-indigo-200 pl-3 text-xs">
                     <p className="font-semibold text-slate-800">
-                      {capitalizeLabel(item.action || item.event_type || 'Activity')}
+                      {capitalizeLabel(item.action || 'Activity')}
                     </p>
                     <p className="mt-0.5 text-slate-500">
-                      {item.resource_type ? `${capitalizeLabel(item.resource_type)} • ` : ''}
-                      {formatDateTime(item.created_at || item.timestamp)}
+                      {item.entity_type ? `${capitalizeLabel(item.entity_type)} • ` : ''}
+                      {formatDateTime(item.created_at)}
                     </p>
                   </li>
                 ))}

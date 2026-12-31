@@ -37,7 +37,7 @@ export default function AppLayout() {
   const { user, backendUser, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const userEmail = backendUser?.email || user?.email || '';
+  const userEmail = backendUser?.user?.email || user?.email || '';
 
   async function handleSignOut() {
     await signOut();

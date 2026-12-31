@@ -83,16 +83,19 @@ export default function OnboardingPage() {
       await addBusinessProfile({
         business_name: formData.business_name.trim(),
         business_type: formData.business_type,
-        industry_sector: formData.industry_sector.trim(),
+        industry_sector: formData.industry_sector.trim() || null,
         udyam_registration_number: formData.udyam_registration_number.trim().toUpperCase() || null,
         gstin: formData.gstin.trim().toUpperCase() || null,
         state: formData.state,
         district: formData.district.trim(),
-        pincode: formData.pincode.trim(),
-        contact_phone: formData.contact_phone.trim(),
-        contact_email: formData.contact_email.trim(),
-        description: formData.description.trim(),
-        years_in_operation: Number(formData.years_in_operation),
+        pincode: formData.pincode.trim() || null,
+        contact_phone: formData.contact_phone.trim() || null,
+        contact_email: formData.contact_email.trim() || null,
+        description: formData.description.trim() || null,
+        years_in_operation:
+          String(formData.years_in_operation).trim() === ''
+            ? null
+            : Number(formData.years_in_operation),
       });
       navigate('/app/profile');
     } catch (err) {
@@ -201,7 +204,6 @@ export default function OnboardingPage() {
                 <Input
                   id="industry_sector"
                   label="Industry / Sector"
-                  required
                   placeholder="e.g., Textiles & Apparel"
                   value={formData.industry_sector}
                   onChange={(e) => updateField('industry_sector', e.target.value)}
@@ -212,9 +214,9 @@ export default function OnboardingPage() {
                   id="years_in_operation"
                   type="number"
                   min="0"
-                  max="100"
+                  max="200"
+                  step="0.1"
                   label="Years in Operation"
-                  required
                   placeholder="e.g., 5"
                   value={formData.years_in_operation}
                   onChange={(e) => updateField('years_in_operation', e.target.value)}
@@ -225,7 +227,6 @@ export default function OnboardingPage() {
               <Textarea
                 id="description"
                 label="Business Description"
-                required
                 placeholder="Describe your products, services, and primary customers..."
                 value={formData.description}
                 onChange={(e) => updateField('description', e.target.value)}
@@ -257,7 +258,6 @@ export default function OnboardingPage() {
               <Input
                 id="pincode"
                 label="Pincode"
-                required
                 maxLength={6}
                 placeholder="e.g., 474001"
                 value={formData.pincode}
@@ -290,9 +290,8 @@ export default function OnboardingPage() {
               <Input
                 id="contact_phone"
                 label="Contact Phone"
-                required
-                maxLength={10}
-                placeholder="9826012345"
+                maxLength={20}
+                placeholder="+91 98260 12345"
                 value={formData.contact_phone}
                 onChange={(e) => updateField('contact_phone', e.target.value)}
                 error={errors.contact_phone}
@@ -301,7 +300,6 @@ export default function OnboardingPage() {
                 id="contact_email"
                 type="email"
                 label="Contact Email"
-                required
                 placeholder="owner@business.in"
                 value={formData.contact_email}
                 onChange={(e) => updateField('contact_email', e.target.value)}
@@ -321,19 +319,22 @@ export default function OnboardingPage() {
                 <div>
                   <dt className="text-xs text-slate-500">Structure & Sector</dt>
                   <dd className="font-medium text-slate-900">
-                    {capitalizeLabel(formData.business_type)} • {formData.industry_sector}
+                    {capitalizeLabel(formData.business_type)}
+                    {formData.industry_sector ? ` • ${formData.industry_sector}` : ''}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Location</dt>
                   <dd className="font-medium text-slate-900">
-                    {formData.district}, {formData.state} — {formData.pincode}
+                    {formData.district}, {formData.state}
+                    {formData.pincode ? ` — ${formData.pincode}` : ''}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Contact</dt>
                   <dd className="font-medium text-slate-900">
-                    {formData.contact_phone} • {formData.contact_email}
+                    {[formData.contact_phone, formData.contact_email].filter(Boolean).join(' • ') ||
+                      'Not provided'}
                   </dd>
                 </div>
                 <div>
