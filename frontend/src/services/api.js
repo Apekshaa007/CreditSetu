@@ -152,3 +152,53 @@ export const consentApi = {
 export const auditApi = {
   list: (token, signal) => apiRequest('/audit-logs', { method: 'GET', token, signal }),
 };
+
+/**
+ * Parse FastAPI / Pydantic v2 HTTP 422 validation error details into a flat
+ * field-path -> message map (e.g., "cads_adjustments.taxes": "...").
+ * Strips leading request location segments ("body", "query", "path").
+ */
+export function parseValidationErrors(error) {
+  const details = error?.details;
+  if (!Array.isArray(details)) {
+    return {};
+  }
+
+  const fieldErrors = {};
+  for (const item of details) {
+    if (!item || typeof item !== 'object') continue;
+    const rawLoc = Array.isArray(item.loc) ? item.loc : [];
+    const trimmedLoc =
+      rawLoc.length > 0 && (rawLoc[0] === 'body' || rawLoc[0] === 'query' || rawLoc[0] === 'path')
+        ? rawLoc.slice(1)
+        : rawLoc;
+    const key = trimmedLoc.length > 0 ? trimmedLoc.map(String).join('.') : '_form';
+    const message = typeof item.msg === 'string' && item.msg.trim() ? item.msg.trim() : 'Invalid value.';
+    if (!fieldErrors[key]) {
+      fieldErrors[key] = message;
+    }
+  }
+  return fieldErrors;
+}
+
+/**
+ * Phase 5 Financial Intelligence Engine API client.
+ * Pass monetary and decimal fields as exact strings (never JS Number) to
+ * preserve backend Decimal precision.
+ */
+export const financialIntelligenceApi = {
+  calculateEmi: (payload, token, signal) =>
+    apiRequest('/financial-intelligence/emi', {
+      method: 'POST',
+      body: payload,
+      token,
+      signal,
+    }),
+  runAssessment: (payload, token, signal) =>
+    apiRequest('/financial-intelligence/assessments', {
+      method: 'POST',
+      body: payload,
+      token,
+      signal,
+    }),
+};
