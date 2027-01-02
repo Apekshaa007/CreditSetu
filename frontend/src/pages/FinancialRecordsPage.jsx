@@ -1,9 +1,18 @@
-import { useState } from 'react';
-import { IndianRupee, CheckCircle2, Edit3, Lock } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Edit3,
+  IndianRupee,
+  Lock,
+  Search,
+} from 'lucide-react';
 import { useAppState } from '../hooks/useAppState.jsx';
 import { PERIOD_TYPES, SOURCE_TYPES } from '../utils/constants.js';
 import { validateFinancialRecord } from '../utils/validators.js';
-import { formatINR, formatDate, capitalizeLabel } from '../utils/formatters.js';
+import { capitalizeLabel, formatDate, formatINR } from '../utils/formatters.js';
 import Card from '../components/ui/Card.jsx';
 import Input from '../components/ui/Input.jsx';
 import Select from '../components/ui/Select.jsx';
@@ -13,13 +22,18 @@ import Badge from '../components/ui/Badge.jsx';
 import { EmptyState, ErrorBanner } from '../components/ui/States.jsx';
 import RevenueExpenseChart from '../components/charts/RevenueExpenseChart.jsx';
 
+import documentsImg from '../assets/illustrations/documents.jpg';
+
 export default function FinancialRecordsPage() {
+  const navigate = useNavigate();
   const {
     businesses,
     activeBusiness,
     financialRecords,
     addFinancialRecord,
     updateFinancialRecord,
+    activeAssessment,
+    activeAssessmentIsStale,
   } = useAppState();
 
   const [editingRecordId, setEditingRecordId] = useState(null);
@@ -40,8 +54,36 @@ export default function FinancialRecordsPage() {
   const [submitError, setSubmitError] = useState('');
   const [savedBanner, setSavedBanner] = useState('');
 
+  // Client-side table view filters (display-only; never changes API queries or CRUD).
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
   const selectedBusinessId = formData.business_id || activeBusiness?.id || '';
-  const visibleRecords = financialRecords.filter((r) => r.business_id === selectedBusinessId);
+  const visibleRecords = useMemo(
+    () => financialRecords.filter((r) => r.business_id === selectedBusinessId),
+    [financialRecords, selectedBusinessId]
+  );
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return visibleRecords.filter((rec) => {
+      if (sourceFilter && rec.source_type !== sourceFilter) return false;
+      if (statusFilter === 'verified' && rec.verification_status !== 'verified') return false;
+      if (statusFilter === 'unverified' && rec.verification_status === 'verified') return false;
+      if (!q) return true;
+      const haystack = [
+        rec.period_start,
+        rec.period_end,
+        rec.period_type,
+        rec.source_type,
+        rec.notes || '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [visibleRecords, searchQuery, sourceFilter, statusFilter]);
 
   function updateField(field, value) {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -65,7 +107,8 @@ export default function FinancialRecordsPage() {
       period_type: rec.period_type || 'monthly',
       revenue: String(rec.revenue ?? ''),
       expenses: String(rec.expenses ?? ''),
-      net_profit: rec.net_profit === null || rec.net_profit === undefined ? '' : String(rec.net_profit),
+      net_profit:
+        rec.net_profit === null || rec.net_profit === undefined ? '' : String(rec.net_profit),
       existing_monthly_debt: String(rec.existing_monthly_debt ?? '0'),
       source_type: rec.source_type || 'self_declared',
       notes: rec.notes || '',
@@ -117,9 +160,17 @@ export default function FinancialRecordsPage() {
     };
 
     try {
+      const affectsActiveBusiness =
+        Boolean(activeBusiness?.id) &&
+        selectedBusinessId === activeBusiness.id &&
+        Boolean(activeAssessment);
       if (editingRecordId) {
         await updateFinancialRecord(editingRecordId, mutableFields);
-        setSavedBanner('Financial record updated.');
+        setSavedBanner(
+          affectsActiveBusiness
+            ? 'Financial record updated. Your previous Credit Readiness assessment is now marked outdated.'
+            : 'Financial record updated.'
+        );
         setEditingRecordId(null);
       } else {
         await addFinancialRecord({
@@ -130,7 +181,11 @@ export default function FinancialRecordsPage() {
           currency: 'INR',
           ...mutableFields,
         });
-        setSavedBanner('Financial record saved to backend.');
+        setSavedBanner(
+          affectsActiveBusiness
+            ? 'Financial record saved to backend. Your previous Credit Readiness assessment is now marked outdated.'
+            : 'Financial record saved to backend.'
+        );
       }
 
       setFormData((prev) => ({
@@ -152,17 +207,49 @@ export default function FinancialRecordsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Financial Records</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Record your business sales, operating expenses, and existing monthly EMIs in Indian
-          Rupees (₹). CreditSetu never guesses or invents eligibility scores in the browser.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E7DF] pb-5">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#28785B]">
+            Cash-Flow Ledger
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-[#173F35]">
+            Financial Records
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-[#68736B]">
+            Record your business sales, operating expenses, and existing monthly EMIs in Indian
+            Rupees (₹). Adding or editing records can mark a previous assessment outdated —
+            assessments never rerun automatically.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => navigate('/app/readiness')}>
+          Credit Readiness
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Button>
       </div>
+
+      {activeAssessmentIsStale && activeAssessment && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8C5B6] bg-[#F8ECE6] px-4 py-3 text-xs text-[#7A371E]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C76D4B]" aria-hidden="true" />
+            <p>
+              <strong>Assessment outdated:</strong> Your financial records changed since the last
+              assessment for <strong>{activeBusiness?.business_name}</strong>. Rerun it on Credit
+              Readiness when you are ready.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate('/app/readiness')}>
+            Open Credit Readiness
+          </Button>
+        </div>
+      )}
 
       <ErrorBanner title="Financial record error" message={submitError} />
 
       <div className="grid gap-6 lg:grid-cols-12">
+        {/* Form Panel */}
         <div className="lg:col-span-5">
           <Card
             title={editingRecordId ? 'Update Financial Record' : 'Add Financial Record'}
@@ -171,9 +258,9 @@ export default function FinancialRecordsPage() {
             {savedBanner && (
               <div
                 role="status"
-                className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
+                className="mb-4 flex items-center gap-2 rounded-lg border border-[#C5DBC9] bg-[#E6F0E8] px-3 py-2 text-xs font-medium text-[#173F35]"
               >
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#28785B]" aria-hidden="true" />
                 {savedBanner}
               </div>
             )}
@@ -301,7 +388,7 @@ export default function FinancialRecordsPage() {
                 error={errors.notes}
               />
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 border-t border-[#E5E7DF] pt-4">
                 {editingRecordId && (
                   <Button variant="outline" onClick={cancelEdit} disabled={submitting}>
                     Cancel
@@ -315,57 +402,168 @@ export default function FinancialRecordsPage() {
           </Card>
         </div>
 
+        {/* Visualization + Records Ledger */}
         <div className="space-y-6 lg:col-span-7">
-          <Card title="Cash-Flow Visual Comparison" subtitle="Reported revenue, expenses, and monthly debt">
+          <Card
+            title="Cash-Flow Visual Comparison"
+            subtitle="Reported revenue, expenses, and monthly debt"
+          >
             <RevenueExpenseChart records={visibleRecords} />
           </Card>
 
-          <Card title="Recorded Entries" subtitle={`${visibleRecords.length} record(s) for selected business`}>
-            {visibleRecords.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                      <th className="pb-2 pr-3">Period</th>
-                      <th className="pb-2 pr-3 text-right">Revenue</th>
-                      <th className="pb-2 pr-3 text-right">Expenses</th>
-                      <th className="pb-2 pr-3 text-right">Monthly Debt</th>
-                      <th className="pb-2 pr-3">Source</th>
-                      <th className="pb-2 text-right">Action</th>
+          <Card
+            title="Recorded Entries"
+            subtitle={`${filteredRecords.length} of ${visibleRecords.length} record(s) shown`}
+          >
+            {visibleRecords.length > 0 && (
+              <div className="mb-4 grid gap-2.5 border-b border-[#E5E7DF] pb-4 sm:grid-cols-3">
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#68736B]"
+                    aria-hidden="true"
+                  />
+                  <label htmlFor="fin-filter-search" className="sr-only">
+                    Search financial records
+                  </label>
+                  <input
+                    id="fin-filter-search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter date or note..."
+                    className="w-full rounded-lg border border-[#D1D5C9] bg-white py-2 pl-8 pr-3 text-xs text-[#242923] placeholder:text-[#8A948C] focus:border-[#28785B] focus:outline-none focus:ring-2 focus:ring-[#28785B]/15"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="fin-filter-source" className="sr-only">
+                    Filter by source type
+                  </label>
+                  <select
+                    id="fin-filter-source"
+                    value={sourceFilter}
+                    onChange={(e) => setSourceFilter(e.target.value)}
+                    className="w-full rounded-lg border border-[#D1D5C9] bg-white px-3 py-2 text-xs text-[#242923] focus:border-[#28785B] focus:outline-none focus:ring-2 focus:ring-[#28785B]/15"
+                  >
+                    <option value="">All sources</option>
+                    {SOURCE_TYPES.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="fin-filter-status" className="sr-only">
+                    Filter by verification status
+                  </label>
+                  <select
+                    id="fin-filter-status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="w-full rounded-lg border border-[#D1D5C9] bg-white px-3 py-2 text-xs text-[#242923] focus:border-[#28785B] focus:outline-none focus:ring-2 focus:ring-[#28785B]/15"
+                  >
+                    <option value="">All statuses</option>
+                    <option value="verified">Verified</option>
+                    <option value="unverified">Unverified</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {visibleRecords.length === 0 ? (
+              <EmptyState
+                illustration={documentsImg}
+                illustrationAlt="Organized ledger book and statement sheets"
+                icon={IndianRupee}
+                title="No financial records yet"
+                description="Use the form on the left to add your first monthly or quarterly financial record."
+              />
+            ) : filteredRecords.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-[#D1D5C9] bg-[#F8F7F1] px-4 py-8 text-center text-xs text-[#68736B]">
+                No financial records match the current filters.{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSourceFilter('');
+                    setStatusFilter('');
+                  }}
+                  className="font-medium text-[#173F35] underline underline-offset-2"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Financial records table"
+                className="table-wrapper rounded-lg border border-[#E5E7DF]"
+              >
+                <table className="w-full min-w-[640px] text-left text-xs">
+                  <caption className="sr-only">
+                    Recorded financial cash-flow entries for selected business
+                  </caption>
+                  <thead className="bg-[#F1EFE6] text-[11px] font-semibold uppercase tracking-wide text-[#68736B]">
+                    <tr>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                        Period
+                      </th>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5 text-right">
+                        Revenue
+                      </th>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5 text-right">
+                        Expenses
+                      </th>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5 text-right">
+                        Monthly Debt
+                      </th>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                        Source &amp; Status
+                      </th>
+                      <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5 text-right">
+                        Action
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {visibleRecords.map((rec) => {
+                  <tbody className="divide-y divide-[#E5E7DF] bg-white">
+                    {filteredRecords.map((rec) => {
                       const isVerified = rec.verification_status === 'verified';
                       return (
-                        <tr key={rec.id} className="text-xs">
-                          <td className="py-3 pr-3">
-                            <p className="font-medium text-slate-900">
+                        <tr key={rec.id} className="hover:bg-[#F8F7F1]">
+                          <th scope="row" className="px-3 py-3 text-left font-normal">
+                            <p className="font-medium text-[#242923]">
                               {formatDate(rec.period_start)} – {formatDate(rec.period_end)}
                             </p>
-                            <p className="text-slate-500">{capitalizeLabel(rec.period_type)}</p>
-                          </td>
-                          <td className="py-3 pr-3 text-right font-medium tabular-nums text-slate-900">
+                            <p className="text-[11px] text-[#68736B]">
+                              {capitalizeLabel(rec.period_type)}
+                            </p>
+                          </th>
+                          <td className="px-3 py-3 text-right font-semibold tabular-nums text-[#173F35]">
                             {formatINR(rec.revenue)}
                           </td>
-                          <td className="py-3 pr-3 text-right tabular-nums text-slate-700">
+                          <td className="px-3 py-3 text-right tabular-nums text-[#4E5951]">
                             {formatINR(rec.expenses)}
                           </td>
-                          <td className="py-3 pr-3 text-right tabular-nums text-slate-700">
+                          <td className="px-3 py-3 text-right tabular-nums text-[#4E5951]">
                             {formatINR(rec.existing_monthly_debt)}
                           </td>
-                          <td className="py-3 pr-3">
+                          <td className="px-3 py-3">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-slate-600">
+                              <span className="text-[#4E5951]">
                                 {capitalizeLabel(rec.source_type)}
                               </span>
-                              {isVerified && <Badge variant="success">Verified</Badge>}
+                              {isVerified ? (
+                                <Badge variant="success">Verified</Badge>
+                              ) : (
+                                <Badge variant="neutral">Unverified</Badge>
+                              )}
                             </div>
                           </td>
-                          <td className="py-3 text-right">
+                          <td className="px-3 py-3 text-right">
                             {isVerified ? (
                               <span
-                                className="inline-flex items-center gap-1 text-[11px] text-slate-400"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#68736B]"
                                 title="Verified records are locked"
                               >
                                 <Lock className="h-3 w-3" aria-hidden="true" />
@@ -375,7 +573,7 @@ export default function FinancialRecordsPage() {
                               <button
                                 type="button"
                                 onClick={() => startEditRecord(rec)}
-                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#D1D5C9] bg-white px-2.5 py-1 text-xs font-medium text-[#173F35] transition hover:border-[#28785B] hover:bg-[#EDF3ED]"
                               >
                                 <Edit3 className="h-3 w-3" aria-hidden="true" />
                                 Edit
@@ -388,12 +586,6 @@ export default function FinancialRecordsPage() {
                   </tbody>
                 </table>
               </div>
-            ) : (
-              <EmptyState
-                icon={IndianRupee}
-                title="No financial records yet"
-                description="Use the form on the left to add your first monthly or quarterly financial record."
-              />
             )}
           </Card>
         </div>
