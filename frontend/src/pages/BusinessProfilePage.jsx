@@ -13,6 +13,8 @@ import Select from '../components/ui/Select.jsx';
 import Textarea from '../components/ui/Textarea.jsx';
 import { EmptyState, ErrorBanner, LoadingState } from '../components/ui/States.jsx';
 
+import shopkeeperImg from '../assets/illustrations/shopkeeper.jpg';
+
 export default function BusinessProfilePage() {
   const navigate = useNavigate();
   const { activeBusiness, loading, updateBusinessProfile } = useAppState();
@@ -30,6 +32,8 @@ export default function BusinessProfilePage() {
   if (!activeBusiness) {
     return (
       <EmptyState
+        illustration={shopkeeperImg}
+        illustrationAlt="Indian small shopkeeper standing behind a tidy counter"
         icon={Building2}
         title="No business profile selected"
         description="Complete Business Onboarding to create and manage your MSME profile."
@@ -109,16 +113,20 @@ export default function BusinessProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E7DF] pb-5">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#28785B]">
+            Business Identity
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2.5">
+            <h1 className="font-serif text-3xl font-medium tracking-tight text-[#173F35]">
               {activeBusiness.business_name}
             </h1>
             <Badge variant="success">Active Profile</Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
-            {capitalizeLabel(activeBusiness.business_type)} • {activeBusiness.industry_sector}
+          <p className="mt-1.5 text-sm text-[#68736B]">
+            {capitalizeLabel(activeBusiness.business_type)} •{' '}
+            {activeBusiness.industry_sector || 'General'}
           </p>
         </div>
         {!isEditing && (
@@ -132,9 +140,9 @@ export default function BusinessProfilePage() {
       {savedNotice && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
+          className="flex items-center gap-2 rounded-lg border border-[#C5DBC9] bg-[#E6F0E8] px-3.5 py-2.5 text-xs font-medium text-[#173F35]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#28785B]" aria-hidden="true" />
           Business profile updated successfully.
         </div>
       )}
@@ -142,7 +150,10 @@ export default function BusinessProfilePage() {
       <ErrorBanner title="Update failed" message={saveError} />
 
       {isEditing && draft ? (
-        <Card title="Edit Business Profile" subtitle="Update your business, location, and registration details">
+        <Card
+          title="Edit Business Profile"
+          subtitle="Update your business, location, and registration details"
+        >
           <form onSubmit={handleSave} noValidate className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
@@ -243,7 +254,7 @@ export default function BusinessProfilePage() {
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               error={errors.description}
             />
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 border-t border-[#E5E7DF] pt-4">
               <Button variant="outline" onClick={cancelEditing} disabled={saving}>
                 Cancel
               </Button>
@@ -255,70 +266,90 @@ export default function BusinessProfilePage() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
-          <Card title="Business Overview" action={<Building2 className="h-4 w-4 text-slate-400" />}>
-            <dl className="space-y-3 text-sm">
+          <Card
+            title="Business Overview"
+            action={<Building2 className="h-4 w-4 text-[#28785B]" aria-hidden="true" />}
+          >
+            <dl className="space-y-3.5 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Legal Structure</dt>
-                <dd className="font-medium text-slate-900">
+                <dt className="text-xs text-[#68736B]">Legal Structure</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">
                   {capitalizeLabel(activeBusiness.business_type)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Years in Operation</dt>
-                <dd className="font-medium text-slate-900">
-                  {activeBusiness.years_in_operation} years
+                <dt className="text-xs text-[#68736B]">Years in Operation</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">
+                  {activeBusiness.years_in_operation ?? '—'} years
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Description</dt>
-                <dd className="leading-relaxed text-slate-700">{activeBusiness.description}</dd>
+                <dt className="text-xs text-[#68736B]">Description</dt>
+                <dd className="mt-0.5 leading-relaxed text-[#4E5951]">
+                  {activeBusiness.description || 'Not provided'}
+                </dd>
               </div>
             </dl>
           </Card>
 
-          <Card title="Registration Details" action={<Shield className="h-4 w-4 text-slate-400" />}>
-            <dl className="space-y-3 text-sm">
+          <Card
+            title="Registration Details"
+            action={<Shield className="h-4 w-4 text-[#5552A6]" aria-hidden="true" />}
+          >
+            <dl className="space-y-3.5 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Udyam Registration Number</dt>
-                <dd className="font-mono text-xs text-slate-900">
+                <dt className="text-xs text-[#68736B]">Udyam Registration Number</dt>
+                <dd className="mt-0.5 font-mono text-xs text-[#242923]">
                   {activeBusiness.udyam_registration_number || 'Not provided'}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">GSTIN</dt>
-                <dd className="font-mono text-xs text-slate-900">
+                <dt className="text-xs text-[#68736B]">GSTIN</dt>
+                <dd className="mt-0.5 font-mono text-xs text-[#242923]">
                   {activeBusiness.gstin || 'Not provided'}
                 </dd>
               </div>
             </dl>
           </Card>
 
-          <Card title="Location Details" action={<MapPin className="h-4 w-4 text-slate-400" />}>
-            <dl className="grid grid-cols-2 gap-3 text-sm">
+          <Card
+            title="Location Details"
+            action={<MapPin className="h-4 w-4 text-[#C76D4B]" aria-hidden="true" />}
+          >
+            <dl className="grid grid-cols-2 gap-3.5 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">State</dt>
-                <dd className="font-medium text-slate-900">{activeBusiness.state}</dd>
+                <dt className="text-xs text-[#68736B]">State</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">{activeBusiness.state}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">District</dt>
-                <dd className="font-medium text-slate-900">{activeBusiness.district}</dd>
+                <dt className="text-xs text-[#68736B]">District</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">{activeBusiness.district}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Pincode</dt>
-                <dd className="font-medium text-slate-900">{activeBusiness.pincode}</dd>
+                <dt className="text-xs text-[#68736B]">Pincode</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">
+                  {activeBusiness.pincode || '—'}
+                </dd>
               </div>
             </dl>
           </Card>
 
-          <Card title="Contact Information" action={<Phone className="h-4 w-4 text-slate-400" />}>
-            <dl className="space-y-3 text-sm">
+          <Card
+            title="Contact Information"
+            action={<Phone className="h-4 w-4 text-[#28785B]" aria-hidden="true" />}
+          >
+            <dl className="space-y-3.5 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Phone</dt>
-                <dd className="font-medium text-slate-900">{activeBusiness.contact_phone}</dd>
+                <dt className="text-xs text-[#68736B]">Phone</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">
+                  {activeBusiness.contact_phone || 'Not provided'}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Email</dt>
-                <dd className="font-medium text-slate-900">{activeBusiness.contact_email}</dd>
+                <dt className="text-xs text-[#68736B]">Email</dt>
+                <dd className="mt-0.5 font-medium text-[#242923]">
+                  {activeBusiness.contact_email || 'Not provided'}
+                </dd>
               </div>
             </dl>
           </Card>

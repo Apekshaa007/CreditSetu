@@ -12,6 +12,16 @@ import Textarea from '../components/ui/Textarea.jsx';
 import Button from '../components/ui/Button.jsx';
 import { ErrorBanner } from '../components/ui/States.jsx';
 
+import tailorImg from '../assets/illustrations/tailor.jpg';
+import fabricatorImg from '../assets/illustrations/fabricator.jpg';
+import dairyImg from '../assets/illustrations/dairy.jpg';
+
+const PERSONA_IMAGES = {
+  tailor: tailorImg,
+  fabricator: fabricatorImg,
+  dairy: dairyImg,
+};
+
 const STEPS = [
   { id: 1, title: 'Business Basics' },
   { id: 2, title: 'Location' },
@@ -107,36 +117,45 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Business Onboarding</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Set up your MSME profile in 4 steps. Ownership is automatically linked to your signed-in account.
+      <div className="border-b border-[#E5E7DF] pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#28785B]">
+          New Business Profile
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-[#173F35]">
+          Business Onboarding
+        </h1>
+        <p className="mt-1.5 text-sm text-[#68736B]">
+          Set up your MSME profile in 4 steps. Ownership is automatically linked to your signed-in
+          account.
         </p>
       </div>
 
-      <nav aria-label="Onboarding progress" className="rounded-xl border border-slate-200 bg-white p-4">
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <nav
+        aria-label="Onboarding progress"
+        className="rounded-xl border border-[#E5E7DF] bg-white p-3.5"
+      >
+        <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {STEPS.map((s) => {
             const isActive = step === s.id;
             const isDone = step > s.id;
             return (
               <li
                 key={s.id}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium ${
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700'
+                    ? 'border border-[#CEDCCB] bg-[#EDF3ED] text-[#173F35]'
                     : isDone
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'text-slate-500'
+                      ? 'bg-[#E6F0E8]/60 text-[#28785B]'
+                      : 'text-[#68736B]'
                 }`}
               >
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                     isActive
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-[#173F35] text-[#F8F7F1]'
                       : isDone
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 text-slate-600'
+                        ? 'bg-[#28785B] text-white'
+                        : 'bg-[#F1EFE6] text-[#68736B]'
                   }`}
                 >
                   {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : s.id}
@@ -155,25 +174,40 @@ export default function OnboardingPage() {
           {step === 1 && (
             <>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-700">
+                <p className="mb-2.5 text-xs font-semibold text-[#242923]">
                   Quick Sector Preset (Optional)
                 </p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {PERSONAS.map((p) => {
                     const selected = formData.persona_hint === p.id;
+                    const img = PERSONA_IMAGES[p.id];
                     return (
                       <button
                         key={p.id}
                         type="button"
                         onClick={() => handlePersonaSelect(p)}
-                        className={`rounded-xl border p-3.5 text-left transition ${
+                        className={`flex flex-col overflow-hidden rounded-xl border text-left transition ${
                           selected
-                            ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-200'
-                            : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                            ? 'border-[#173F35] bg-[#EDF3ED]/70 ring-2 ring-[#28785B]/25'
+                            : 'border-[#E5E7DF] bg-[#F8F7F1] hover:border-[#28785B]/50 hover:bg-[#EDF3ED]/40'
                         }`}
                       >
-                        <p className="text-sm font-semibold text-slate-900">{p.label}</p>
-                        <p className="mt-1 text-xs text-slate-500">{p.description}</p>
+                        {img && (
+                          <div className="illustration-frame aspect-[4/3] w-full overflow-hidden border-b border-[#E5E7DF] bg-[#F8F7F1]">
+                            <img
+                              src={img}
+                              alt=""
+                              aria-hidden="true"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        )}
+                        <div className="p-3">
+                          <p className="text-xs font-semibold text-[#173F35]">{p.label}</p>
+                          <p className="mt-1 text-[11px] leading-snug text-[#68736B]">
+                            {p.description}
+                          </p>
+                        </div>
                       </button>
                     );
                   })}
@@ -309,37 +343,39 @@ export default function OnboardingPage() {
           )}
 
           {step === 4 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="text-sm font-semibold text-slate-900">Review Your Details</h3>
-              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <div className="rounded-xl border border-[#E5E7DF] bg-[#F8F7F1] p-5">
+              <h3 className="font-serif text-lg font-medium text-[#173F35]">
+                Review Your Details
+              </h3>
+              <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-slate-500">Business Name</dt>
-                  <dd className="font-medium text-slate-900">{formData.business_name}</dd>
+                  <dt className="text-xs text-[#68736B]">Business Name</dt>
+                  <dd className="mt-0.5 font-medium text-[#242923]">{formData.business_name}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Structure & Sector</dt>
-                  <dd className="font-medium text-slate-900">
+                  <dt className="text-xs text-[#68736B]">Structure &amp; Sector</dt>
+                  <dd className="mt-0.5 font-medium text-[#242923]">
                     {capitalizeLabel(formData.business_type)}
                     {formData.industry_sector ? ` • ${formData.industry_sector}` : ''}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Location</dt>
-                  <dd className="font-medium text-slate-900">
+                  <dt className="text-xs text-[#68736B]">Location</dt>
+                  <dd className="mt-0.5 font-medium text-[#242923]">
                     {formData.district}, {formData.state}
                     {formData.pincode ? ` — ${formData.pincode}` : ''}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Contact</dt>
-                  <dd className="font-medium text-slate-900">
+                  <dt className="text-xs text-[#68736B]">Contact</dt>
+                  <dd className="mt-0.5 font-medium text-[#242923]">
                     {[formData.contact_phone, formData.contact_email].filter(Boolean).join(' • ') ||
                       'Not provided'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Udyam / GSTIN</dt>
-                  <dd className="font-mono text-xs text-slate-800">
+                  <dt className="text-xs text-[#68736B]">Udyam / GSTIN</dt>
+                  <dd className="mt-0.5 font-mono text-xs text-[#242923]">
                     {formData.udyam_registration_number || 'Not provided'} /{' '}
                     {formData.gstin || 'Not provided'}
                   </dd>
@@ -348,7 +384,7 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-between border-t border-[#E5E7DF] pt-4">
             <Button variant="outline" onClick={handleBack} disabled={step === 1 || submitting}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Previous

@@ -1,17 +1,112 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ivory: #f8f7f1;
+  --color-ivory-muted: #f1efe6;
+  --color-forest: #173f35;
+  --color-forest-hover: #113028;
+  --color-emerald-brand: #28785b;
+  --color-emerald-soft: #e6f0e8;
+  --color-sage: #dce8dd;
+  --color-sage-light: #edf3ed;
+  --color-terracotta: #c76d4b;
+  --color-terracotta-dark: #a65536;
+  --color-terracotta-soft: #f8ece6;
+  --color-indigo-brand: #5552a6;
+  --color-indigo-soft: #efedf8;
+  --color-charcoal: #242923;
+  --color-ink-secondary: #68736b;
+  --color-ink-muted: #7f8a81;
+  --color-line: #e5e7df;
+  --color-line-strong: #d1d5c9;
+
+  --font-serif: "Fraunces", "DM Serif Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 @layer base {
   html {
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+  }
+
+  :where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle paper-grain editorial texture — inline SVG, zero external assets */
+.surface-grain {
+  background-image: radial-gradient(rgba(23, 63, 53, 0.03) 0.5px, transparent 0.5px);
+  background-size: 14px 14px;
+}
+
+.surface-forest-grain {
+  background-color: var(--color-forest);
+  background-image: radial-gradient(rgba(248, 247, 241, 0.05) 0.6px, transparent 0.6px);
+  background-size: 18px 18px;
+}
+
+/* Skip link for keyboard navigation */
+.skip-link:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Responsive scroll container for financial data tables */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table-wrapper table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-wrapper thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+/* Hairline editorial rule */
+.editorial-rule {
+  height: 1px;
+  background-color: var(--color-line);
+}
+
+/* Subtle warm illustration frame blending ivory artwork cleanly */
+.illustration-frame img {
+  mix-blend-mode: multiply;
 }

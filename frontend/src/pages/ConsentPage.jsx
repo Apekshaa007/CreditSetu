@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { FileCheck2, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, FileCheck2, ShieldAlert } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState.jsx';
 import { CONSENT_TYPES } from '../utils/constants.js';
-import { formatDateTime, capitalizeLabel } from '../utils/formatters.js';
+import { capitalizeLabel, formatDateTime } from '../utils/formatters.js';
 import Card from '../components/ui/Card.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -18,9 +18,7 @@ export default function ConsentPage() {
   const [actionError, setActionError] = useState('');
 
   function getActiveConsentForType(consentTypeId) {
-    return consents.find(
-      (c) => c.consent_type === consentTypeId && c.status === 'granted'
-    );
+    return consents.find((c) => c.consent_type === consentTypeId && c.status === 'granted');
   }
 
   async function handleGrant(type) {
@@ -59,18 +57,21 @@ export default function ConsentPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Consent & Data Permissions
+      <div className="border-b border-[#E5E7DF] pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#28785B]">
+          Trust &amp; Privacy
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-[#173F35]">
+          Consent &amp; Data Permissions
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1.5 text-sm text-[#68736B]">
           Append-only consent ledger. Grant or withdraw purpose-specific permissions at any time.
         </p>
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900">
-        <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-        <p>
+      <div className="flex items-start gap-3 rounded-xl border border-[#CEDCCB] bg-[#EDF3ED] px-4 py-3.5 text-xs text-[#173F35]">
+        <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#28785B]" aria-hidden="true" />
+        <p className="leading-relaxed">
           <strong>Consent-First Architecture:</strong> CreditSetu never shares your business
           profile or financial records with any bank or third party without your explicit,
           purpose-specific permission. Every grant and withdrawal is recorded in an append-only
@@ -89,15 +90,17 @@ export default function ConsentPage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">{type.title}</h2>
+                    <h2 className="font-sans text-[15px] font-semibold text-[#242923]">
+                      {type.title}
+                    </h2>
                     <Badge variant={active ? 'success' : 'neutral'}>
                       {active ? 'Granted' : 'Not Granted'}
                     </Badge>
                   </div>
-                  <p className="text-sm text-slate-600">{type.purpose}</p>
-                  <p className="text-xs text-slate-500">
-                    <strong>Data Scope:</strong> {type.scope} • <strong>Policy:</strong>{' '}
-                    {type.policy_version}
+                  <p className="text-sm leading-relaxed text-[#4E5951]">{type.purpose}</p>
+                  <p className="text-xs text-[#68736B]">
+                    <strong className="text-[#242923]">Data Scope:</strong> {type.scope} •{' '}
+                    <strong className="text-[#242923]">Policy:</strong> {type.policy_version}
                   </p>
                 </div>
 
@@ -132,38 +135,59 @@ export default function ConsentPage() {
         })}
       </div>
 
-      <Card title="Consent Ledger History" subtitle="Append-only history of granted and withdrawn permissions">
+      <Card
+        title="Consent Ledger History"
+        subtitle="Append-only history of granted and withdrawn permissions"
+      >
         {consentHistory.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 font-semibold text-slate-500">
-                  <th className="pb-2 pr-3">Consent Type</th>
-                  <th className="pb-2 pr-3">Status</th>
-                  <th className="pb-2 pr-3">Policy</th>
-                  <th className="pb-2 pr-3">Granted At</th>
-                  <th className="pb-2">Withdrawn At</th>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Consent ledger history table"
+            className="table-wrapper rounded-lg border border-[#E5E7DF]"
+          >
+            <table className="w-full min-w-[580px] text-left text-xs">
+              <caption className="sr-only">Append-only consent grant and withdrawal ledger</caption>
+              <thead className="bg-[#F1EFE6] text-[11px] font-semibold uppercase tracking-wide text-[#68736B]">
+                <tr>
+                  <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                    Consent Type
+                  </th>
+                  <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                    Status
+                  </th>
+                  <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                    Policy
+                  </th>
+                  <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                    Granted At
+                  </th>
+                  <th scope="col" className="border-b border-[#E5E7DF] px-3 py-2.5">
+                    Withdrawn At
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E5E7DF] bg-white">
                 {consentHistory.map((item) => {
                   const isWithdrawn = item.status === 'withdrawn';
                   const eventTimestamp = item.recorded_at || item.created_at;
                   return (
-                    <tr key={item.id}>
-                      <td className="py-2.5 pr-3 font-medium text-slate-900">
+                    <tr key={item.id} className="hover:bg-[#F8F7F1]">
+                      <td className="px-3 py-2.5 font-medium text-[#242923]">
                         {capitalizeLabel(item.consent_type)}
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="px-3 py-2.5">
                         <Badge variant={isWithdrawn ? 'warning' : 'success'}>
                           {isWithdrawn ? 'Withdrawn' : 'Granted'}
                         </Badge>
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-600">{item.policy_version || 'v1.0'}</td>
-                      <td className="py-2.5 pr-3 text-slate-600">
+                      <td className="px-3 py-2.5 text-[#4E5951]">
+                        {item.policy_version || 'v1.0'}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-[#4E5951]">
                         {isWithdrawn ? '—' : formatDateTime(eventTimestamp)}
                       </td>
-                      <td className="py-2.5 text-slate-600">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-[#4E5951]">
                         {isWithdrawn ? formatDateTime(eventTimestamp) : '—'}
                       </td>
                     </tr>
@@ -173,7 +197,7 @@ export default function ConsentPage() {
             </table>
           </div>
         ) : (
-          <p className="text-xs text-slate-500">No consent history recorded yet.</p>
+          <p className="text-xs text-[#68736B]">No consent history recorded yet.</p>
         )}
       </Card>
 
@@ -206,8 +230,8 @@ export default function ConsentPage() {
       >
         <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
-            <p className="text-sm text-slate-700">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#9E3535]" aria-hidden="true" />
+            <p className="text-sm text-[#242923]">
               Are you sure you want to withdraw consent for{' '}
               <strong>{withdrawTarget?.title}</strong>? CreditSetu will stop processing or sharing
               data under this permission until you grant it again.

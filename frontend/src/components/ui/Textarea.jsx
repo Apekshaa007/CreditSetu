@@ -15,10 +15,10 @@ export default function Textarea({
   return (
     <div className={className}>
       {label && (
-        <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[#242923]">
           {label}
           {required && (
-            <span className="ml-1 text-rose-600" aria-hidden="true">
+            <span className="ml-1 text-[#C76D4B]" aria-hidden="true">
               *
             </span>
           )}
@@ -29,20 +29,20 @@ export default function Textarea({
         rows={rows}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
+        className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-[#242923] placeholder:text-[#8A948C] transition-colors focus:outline-none focus:ring-2 ${
           error
-            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-            : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-200'
+            ? 'border-[#C76D4B] focus:border-[#A65536] focus:ring-[#C76D4B]/20'
+            : 'border-[#D1D5C9] focus:border-[#28785B] focus:ring-[#28785B]/15'
         }`}
         {...props}
       />
       {helperText && !error && (
-        <p id={helperId} className="mt-1 text-xs text-slate-500">
+        <p id={helperId} className="mt-1 text-[11px] leading-snug text-[#68736B]">
           {helperText}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-rose-600">
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-[#A65536]">
           {error}
         </p>
       )}
