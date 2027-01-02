@@ -9,6 +9,7 @@ import OnboardingPage from './pages/OnboardingPage.jsx';
 import BusinessProfilePage from './pages/BusinessProfilePage.jsx';
 import FinancialRecordsPage from './pages/FinancialRecordsPage.jsx';
 import CreditReadinessPage from './pages/CreditReadinessPage.jsx';
+import EmiCalculatorPage from './pages/EmiCalculatorPage.jsx';
 import SchemesPage from './pages/SchemesPage.jsx';
 import ConsentPage from './pages/ConsentPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
@@ -31,6 +32,7 @@ export function AppRoutes() {
         <Route path="profile" element={<BusinessProfilePage />} />
         <Route path="financials" element={<FinancialRecordsPage />} />
         <Route path="readiness" element={<CreditReadinessPage />} />
+        <Route path="emi-calculator" element={<EmiCalculatorPage />} />
         <Route path="schemes" element={<SchemesPage />} />
         <Route path="consent" element={<ConsentPage />} />
         <Route path="settings" element={<SettingsPage />} />

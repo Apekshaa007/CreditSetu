@@ -6,6 +6,7 @@ import {
   Building2,
   IndianRupee,
   ShieldCheck,
+  Calculator,
   Landmark,
   FileCheck2,
   Settings,
@@ -25,6 +26,7 @@ const NAV_GROUPS = [
       { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/app/financials', label: 'Financial Records', icon: IndianRupee },
       { to: '/app/readiness', label: 'Credit Readiness', icon: ShieldCheck },
+      { to: '/app/emi-calculator', label: 'EMI Calculator', icon: Calculator },
     ],
   },
   {
